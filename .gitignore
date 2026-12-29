@@ -1,0 +1,9 @@
+# Datos personales: conversaciones, fotos, carátulas, listas y modelo de voz
+data/
+
+.env
+.venv/
+__pycache__/
+*.pyc
+*.log
+*.db

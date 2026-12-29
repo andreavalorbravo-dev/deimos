@@ -1,0 +1,419 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deimos - Asistente Personal</title>
+    <link rel="icon" type="image/png" href="/static/deimos_logo.png">
+    <link rel="stylesheet" href="/static/style.css?v=20260910g">
+</head>
+<body>
+    <!-- Loading Screen -->
+    <div id="loading-screen" class="loading-screen">
+        <div class="loading-content">
+            <img src="/static/deimos_logo.png" alt="Deimos" class="loading-logo">
+            <h2 class="loading-title">Deimos</h2>
+            <div class="loading-bar-container">
+                <div id="loading-bar" class="loading-bar"></div>
+            </div>
+            <div id="loading-text" class="loading-text">Iniciando...</div>
+        </div>
+    </div>
+
+    <div class="app" id="main-app" style="display: none;">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <img src="/static/deimos_logo.png" alt="Deimos" class="logo-img">
+                <h1>Deimos</h1>
+                <span class="status" id="status">Conectando...</span>
+            </div>
+            <div class="sidebar-section">
+                <h3>📁 Proyectos</h3>
+                <div class="projects-tools">
+                    <button id="pj-add-project" class="pj-tool" title="Añadir un proyecto a mano (por su ruta)">➕ Proyecto</button>
+                    <button id="pj-add-folder" class="pj-tool" title="Crear una carpeta para agrupar proyectos">📁 Carpeta</button>
+                    <button id="pj-hidden-toggle" class="pj-tool hidden" title="Mostrar los proyectos quitados del menú">🙈 Ocultos</button>
+                </div>
+                <div id="projects-list" class="projects-list">
+                    <div class="loading">Cargando proyectos...</div>
+                </div>
+            </div>
+            <div class="sidebar-section">
+                <h3>🎯 Proyecto Activo</h3>
+                <div id="active-project" class="active-project">
+                    <div class="loading">Detectando...</div>
+                </div>
+            </div>
+            <div class="sidebar-section">
+                <h3>⚡ Atajos</h3>
+                <div id="shortcuts-list" class="shortcuts-list">
+                    <div class="loading">Cargando atajos...</div>
+                </div>
+            </div>
+            <div class="sidebar-section">
+                <h3>💻 Sistema</h3>
+                <div id="system-info" class="system-info">
+                    <div class="loading">Cargando...</div>
+                </div>
+            </div>
+            <div class="sidebar-footer">
+                <button id="clear-btn" class="secondary-btn">🗑️ Limpiar chat</button>
+            </div>
+        </aside>
+        <main class="main">
+            <header class="chat-header">
+                <h2 id="panel-title">Conversación con Deimos</h2>
+                <nav class="tab-nav">
+                    <button class="tab-btn active" data-tab="chat">💬 Chat</button>
+                    <button class="tab-btn" data-tab="music">🎵 Música</button>
+                    <button class="tab-btn" data-tab="video">🎬 Vídeo</button>
+                    <button class="tab-btn" data-tab="gallery">🖼️ Galería</button>
+                    <button class="tab-btn" data-tab="calendar">📅 Calendario</button>
+                </nav>
+                <div class="voice-controls">
+                    <button id="hands-free-btn" class="voice-btn" title="Modo manos libres: Deimos escucha solo cada vez que termina">🔄 Manos libres</button>
+                    <button id="mic-btn" class="voice-btn" title="Habla por el micrófono (offline)">🎤 Hablar</button>
+                    <button id="tts-btn" class="voice-btn" title="Deimos te responde hablando">🗣️ Voz</button>
+                </div>
+                <span class="model-badge" id="model-badge">Modelo: ...</span>
+            </header>
+
+            <!-- ============ VISTA CHAT ============ -->
+            <div id="tab-chat" class="tab-panel">
+                <div id="chat-messages" class="chat-messages">
+                    <div class="message bot">
+                        <img src="/static/deimos_logo.png" alt="Deimos" class="bot-avatar">
+                        <div class="bubble">Hola 👋 Soy Deimos, tu asistente personal. ¿En qué te ayudo?</div>
+                    </div>
+                </div>
+                <div class="input-area">
+                    <textarea id="user-input" placeholder="Escribe tu mensaje... (Intro para enviar, Shift+Intro para salto de línea)" rows="1"></textarea>
+                    <button id="send-btn" class="primary-btn">Enviar ▶</button>
+                </div>
+            </div>
+
+            <!-- ============ VISTA MÚSICA ============ -->
+            <div id="tab-music" class="tab-panel hidden">
+                <div class="music-app">
+                    <nav class="music-nav">
+                        <button class="mn-btn active" data-mview="canciones">🎧 Canciones</button>
+                        <button class="mn-btn" data-mview="playlists">🎼 Playlist</button>
+                        <button class="mn-btn" data-mview="escanear">📂 Escanear</button>
+                    </nav>
+
+                    <div class="music-panels">
+                        <section id="mv-playlists" class="mv-panel hidden">
+                            <div class="ms-section">
+                                <div class="ms-section-head">
+                                    <h3>🎼 Playlists guardadas</h3>
+                                    <button id="pl-new" class="ms-btn" title="Crear una playlist vacía">➕ Crear playlist</button>
+                                </div>
+                                <div id="playlist-saved" class="ms-playlists">
+                                    <div class="loading">Cargando playlists...</div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section id="mv-canciones" class="mv-panel">
+                            <div class="ms-hero">
+                                <div class="ms-hero-cover" id="music-cover">
+                                    <img id="music-cover-img" class="ms-hero-img hidden" alt="Portada">
+                                    <div class="ms-hero-ph" id="cover-placeholder">🎵</div>
+                                    <label for="cover-file" class="ms-hero-edit" title="Cambiar portada">✏️</label>
+                                    <input id="cover-file" type="file" accept="image/png,image/jpeg,image/gif,image/webp" class="hidden">
+                                </div>
+                                <div class="ms-hero-info">
+                                    <div class="ms-hero-eyebrow">Escuchando ahora</div>
+                                    <div class="ms-hero-title" id="hero-title">Ninguna canción</div>
+                                    <div class="ms-hero-controls" id="hero-controls" hidden>
+                                        <button id="hero-toggle" class="hero-toggle" title="Reproducir/Pausa">▶</button>
+                                        <div class="hero-progress">
+                                            <span class="ms-time" id="hero-cur">0:00</span>
+                                            <input id="hero-range" type="range" min="0" max="100" value="0" step="0.1" title="Progreso">
+                                            <span class="ms-time" id="hero-total">0:00</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="ms-section">
+                                <div class="ms-section-head nowrap">
+                                    <h3>🎧 Escuchando ahora</h3>
+                                    <input id="playlist-name" class="ms-inp" type="text" placeholder="Nombre de la playlist" maxlength="50">
+                                    <button id="playlist-save" class="ms-save-btn" title="Guardar playlist">💾</button>
+                                    <button id="playlist-clear" class="ms-btn ghost">🗑️ Vaciar</button>
+                                </div>
+                                <div id="playlist-tracks" class="ms-queue">
+                                    <div class="loading">La canción que suena en este momento aparecerá aquí. Añade temas con "➕ Playlist" desde la vista Escanear.</div>
+                                </div>
+                            </div>
+
+                            <div class="ms-section">
+                                <div class="ms-section-head">
+                                    <h3>Lista de canciones</h3>
+                                    <span id="canciones-count" class="pb-count">0 temas</span>
+                                    <button id="library-clear" class="ms-btn ghost" title="Quitar todas las canciones de la lista">🗑️ Vaciar</button>
+                                </div>
+                                <div id="music-files" class="ms-songs">
+                                    <div class="loading">Tu lista está vacía. Añade canciones con "📥 Canciones" desde la vista Escanear.</div>
+                                </div>
+                            </div>
+                            <input id="cover-target-file" type="file" accept="image/png,image/jpeg,image/gif,image/webp" class="hidden">
+                        </section>
+
+                        <section id="mv-escanear" class="mv-panel hidden">
+                            <div class="ms-scan-card">
+                                <div class="ms-scan-icon">📂</div>
+                                <h3>Escanea tu PC</h3>
+                                <p>Busca automáticamente música en Música, Escritorio y Descargas, o explora una carpeta manualmente.</p>
+                                <button id="music-scan" class="ms-btn big">Escanear música del PC</button>
+                                <div class="ms-browse">
+                                    <input id="music-path" type="text" placeholder="Ruta de carpeta (ej: C:\Users\TuUsuario\Music)">
+                                    <button id="music-browse" class="ms-btn ghost">Explorar</button>
+                                </div>
+                            </div>
+                            <div class="ms-section">
+                                <div class="ms-section-head">
+                                    <h3>Resultados del escaneo</h3>
+                                    <span id="scan-count" class="pb-count"></span>
+                                </div>
+                                <div id="scan-results" class="ms-songs">
+                                    <div class="loading">Escanea o explora una carpeta y verás aquí las canciones encontradas.</div>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+
+                    <footer class="player-bar">
+                        <div class="pb-now">
+                            <div class="pb-art">
+                                <img id="bar-cover-img" class="pb-art-img hidden" alt="Portada">
+                                <div class="pb-art-ph" id="bar-ph">🎵</div>
+                            </div>
+                            <div class="pb-info">
+                                <div class="pb-title" id="music-now">Ninguna canción</div>
+                                <div class="pb-artist">Tu biblioteca</div>
+                            </div>
+                        </div>
+                        <div class="pb-ctrls">
+                            <div class="sp-controls">
+                                <button id="sp-shuffle" class="sp-ctl" title="Aleatorio">🔀</button>
+                                <button id="sp-prev" class="sp-ctl" title="Anterior">⏮</button>
+                                <button id="sp-toggle" class="sp-play" title="Reproducir/Pausa">▶</button>
+                                <button id="sp-next" class="sp-ctl" title="Siguiente">⏭</button>
+                                <button id="sp-repeat" class="sp-ctl" title="Repetir">🔁</button>
+                            </div>
+                            <div class="sp-bar">
+                                <span class="sp-time" id="sp-cur">0:00</span>
+                                <input id="sp-range" type="range" min="0" max="100" value="0" step="0.1" title="Progreso">
+                                <span class="sp-time" id="sp-total">0:00</span>
+                            </div>
+                        </div>
+                        <div class="pb-aux">
+                            <span id="queue-count" class="pb-count">0 temas</span>
+                        </div>
+                        <audio id="audio-player" class="hidden"></audio>
+                    </footer>
+                </div>
+            </div>
+
+            <!-- ============ VISTA VÍDEO ============ -->
+            <div id="tab-video" class="tab-panel hidden">
+                <div class="video-main">
+                    <!-- Movies Section -->
+                    <section id="video-movies" class="video-section">
+                        <div class="video-section-header">
+                            <h3>🎬 Películas</h3>
+                            <div class="video-section-tools">
+                                <input class="video-search" type="search" placeholder="🔍 Buscar películas..." data-grid="movies-grid">
+                                <select class="video-sort" data-grid="movies-grid" title="Ordenar">
+                                    <option value="az">Nombre A-Z</option>
+                                    <option value="za">Nombre Z-A</option>
+                                    <option value="big">Tamaño ↓</option>
+                                    <option value="small">Tamaño ↑</option>
+                                    <option value="custom">🖱️ Orden personalizado</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div id="movies-grid" class="video-grid"></div>
+                    </section>
+
+                    <!-- Series Section -->
+                    <section id="video-series" class="video-section">
+                        <div class="video-section-header">
+                            <h3>📺 Series</h3>
+                            <div class="video-section-tools">
+                                <input class="video-search" type="search" placeholder="🔍 Buscar series..." data-grid="series-grid">
+                                <select class="video-sort" data-grid="series-grid" title="Ordenar">
+                                    <option value="az">Nombre A-Z</option>
+                                    <option value="za">Nombre Z-A</option>
+                                    <option value="big">Tamaño ↓</option>
+                                    <option value="small">Tamaño ↑</option>
+                                    <option value="custom">🖱️ Orden personalizado</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div id="series-grid" class="video-grid"></div>
+                    </section>
+
+                    <!-- Manage Collections -->
+                    <section id="video-manage" class="video-section">
+                        <div class="video-section-header">
+                            <h3>⚙️ Gestionar biblioteca</h3>
+                        </div>
+                        <div class="folder-browse">
+                            <input id="video-folder-name" type="text" placeholder="Nombre (ej: Aventuras)" maxlength="60">
+                            <input id="video-folder-path" type="text" placeholder="Ruta de la carpeta (ej: C:\Users\TuUsuario\Videos)">
+                            <select id="video-folder-kind">
+                                <option value="peliculas">🎬 Películas</option>
+                                <option value="series">📺 Series</option>
+                            </select>
+                            <button id="video-folder-add" class="secondary-btn">➕ Añadir carpeta</button>
+                        </div>
+                        <div id="video-collections-list"></div>
+                    </section>
+                </div>
+
+                <!-- Video Player Modal -->
+                <div id="video-player-modal" class="modal hidden">
+                    <div class="modal-overlay"></div>
+                    <div class="modal-content video-player-modal">
+                        <div class="video-player-header">
+                            <h3 id="player-title">Reproduciendo...</h3>
+                            <div class="video-player-header-actions">
+                                <button id="player-open-external" class="player-external" title="Abrir este vídeo con el reproductor del sistema (VLC, Media Player, etc.)">🖥️ Abrir en reproductor del PC</button>
+                                <button class="modal-close" title="Cerrar">✕</button>
+                            </div>
+                        </div>
+                        <div class="video-player-container">
+                            <video id="video-player" controls></video>
+                            <div class="video-player-controls" id="player-controls">
+                                <div class="player-progress">
+                                    <span id="player-current" class="player-time">0:00</span>
+                                    <input id="player-progress" type="range" min="0" max="100" value="0" step="0.1">
+                                    <span id="player-total" class="player-time">0:00</span>
+                                </div>
+                                <div class="player-buttons">
+                                    <button id="player-prev-ep" class="player-btn" title="Episodio anterior">⏮</button>
+                                    <button id="player-play" class="player-btn play-btn" title="Reproducir/Pausa">▶</button>
+                                    <button id="player-next-ep" class="player-btn" title="Siguiente episodio">⏭</button>
+                                    <button id="player-fullscreen" class="player-btn" title="Pantalla completa">⛶</button>
+                                </div>
+                            </div>
+                            <!-- Episode selector for series -->
+                            <div id="episode-selector" class="episode-selector hidden">
+                                <h4>Episodios</h4>
+                                <div id="episode-list" class="episode-list"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============ VISTA GALERÍA ============ -->
+            <div id="tab-gallery" class="tab-panel hidden">
+                <div class="gal-app">
+                    <div class="gal-toolbar">
+                        <div class="gal-breadcrumb" id="gal-breadcrumb"></div>
+                        <div class="gal-tools">
+                            <button id="gal-add-root" class="ms-btn" title="Añadir una carpeta a la galería">➕ Carpeta</button>
+                        </div>
+                    </div>
+                    <div id="gal-content" class="gal-content">
+                        <div class="loading">Cargando galería...</div>
+                    </div>
+                </div>
+
+                <!-- Lightbox de la galería -->
+                <div id="gal-lightbox" class="modal hidden">
+                    <div class="modal-overlay" data-gal-close="1"></div>
+                    <div class="modal-content gal-lb">
+                        <div class="gal-lb-head">
+                            <span id="gal-lb-name" class="gal-lb-name"></span>
+                            <span id="gal-lb-count" class="gal-lb-count"></span>
+                            <div class="gal-lb-actions">
+                                <button id="gal-lb-open" class="gal-lb-btn" title="Abrir original en el navegador">⤴</button>
+                                <button class="modal-close" data-gal-close="1" title="Cerrar">✕</button>
+                            </div>
+                        </div>
+                        <div class="gal-lb-body">
+                            <button class="gal-nav" id="gal-prev" title="Anterior (←)">‹</button>
+                            <div class="gal-lb-media">
+                                <img id="gal-lb-img" class="gal-lb-img hidden" alt="">
+                                <video id="gal-lb-video" class="gal-lb-video hidden" controls playsinline></video>
+                                <div id="gal-lb-msg" class="gal-lb-msg hidden"></div>
+                            </div>
+                            <button class="gal-nav" id="gal-next" title="Siguiente (→)">›</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============ VISTA CALENDARIO ============ -->
+            <div id="tab-calendar" class="tab-panel hidden">
+                <div class="cal-app">
+                    <div class="cal-card">
+                        <div class="calendar-header">
+                            <div class="calendar-nav">
+                                <button id="cal-prev" class="calendar-btn" title="Mes anterior">‹</button>
+                                <h3 id="cal-title"></h3>
+                                <button id="cal-next" class="calendar-btn" title="Mes siguiente">›</button>
+                            </div>
+                            <button id="cal-today" class="calendar-btn secondary-btn small" title="Ir a hoy">Hoy</button>
+                        </div>
+                        <div class="calendar-weekdays">
+                            <div class="cal-wd">Lun</div>
+                            <div class="cal-wd">Mar</div>
+                            <div class="cal-wd">Mié</div>
+                            <div class="cal-wd">Jue</div>
+                            <div class="cal-wd">Vie</div>
+                            <div class="cal-wd">Sáb</div>
+                            <div class="cal-wd">Dom</div>
+                        </div>
+                        <div class="calendar-grid" id="calendar-grid"></div>
+                    </div>
+
+                    <div class="cal-notes">
+                        <div class="cal-notes-head">
+                            <h3>📝 Tareas del día</h3>
+                            <span id="notes-date" class="cal-notes-date"></span>
+                        </div>
+                        <div class="cal-notes-colors" id="notes-colors"></div>
+                        <div class="cal-notes-row">
+                            <input id="note-text" type="text" placeholder="Escribe una nota..." maxlength="200">
+                            <button id="note-add" class="primary-btn small" title="Añadir nota">➕</button>
+                        </div>
+                        <div class="note-remind-row">
+                            <input id="note-time" type="time" title="Hora de la nota / recordatorio">
+                            <label class="note-remind-toggle" title="Enviar recordatorio al PC a esa hora">
+                                <input type="checkbox" id="note-remind">
+                                <span class="note-remind-label">🔔 Recordarme</span>
+                            </label>
+                        </div>
+                        <div id="notes-list" class="cal-notes-list"></div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+    <!-- Confirmación para eliminar carpeta de proyectos -->
+    <div id="pj-delete-modal" class="modal hidden">
+        <div class="modal-overlay" data-pj-close="1"></div>
+        <div class="modal-content confirm-modal">
+            <div class="confirm-modal-title">🗑️ ¿Eliminar carpeta?</div>
+            <div class="confirm-modal-body">
+                ¿Seguro que quieres eliminar la carpeta
+                <strong class="confirm-folder-name" id="pj-delete-folder-name"></strong>?
+                <br><br>
+                Los proyectos que contiene se quedan en <strong>Proyectos</strong>, no se borran.
+                Esta acción no se puede deshacer.
+            </div>
+            <div class="confirm-modal-actions">
+                <button class="secondary-btn confirm-cancel" data-pj-close="1">Cancelar</button>
+                <button class="confirm-danger" id="pj-delete-confirm">Sí, eliminar</button>
+            </div>
+        </div>
+    </div>
+    <script src="/static/app.js?v=20260910g"></script>
+</body>
+</html>
