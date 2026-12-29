@@ -15,7 +15,7 @@ from rich.columns import Columns
 import core.brain as brain
 import core.memory as memory
 from core.memory import save_message, get_history, clear_history, get_preference, set_preference
-from core.personality import get_system_prompt
+from core.personality import NOT_DONE, action_hint, get_system_prompt
 from core.command_router import extract_action, execute_action
 from modules import project_context
 from modules.automation import check_reminders, list_reminders
@@ -219,11 +219,13 @@ def run_conversation_turn(user_input: str):
     messages = [{"role": "system", "content": system_prompt}]
     for msg in history:
         messages.append({"role": msg["role"], "content": msg["content"]})
+    hint = action_hint(user_input)
+    messages += hint
 
     full_response = []
     with console.status("[bold cyan]", spinner="dots"):
         try:
-            for chunk in brain.chat_stream(messages):
+            for chunk in brain.chat_stream(messages, only_action=bool(hint)):
                 full_response.append(chunk)
         except Exception as e:
             console.print(f"[red]Error al conectar con Ollama: {e}[/red]")

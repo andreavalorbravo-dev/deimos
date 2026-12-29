@@ -3,6 +3,8 @@ import sys
 import asyncio
 from pathlib import Path
 
+from starlette.concurrency import iterate_in_threadpool
+
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
@@ -16,7 +18,7 @@ import json
 import core.brain as brain
 import core.memory as memory
 from core.memory import save_message, get_history
-from core.personality import get_system_prompt
+from core.personality import NOT_DONE, action_hint, get_system_prompt
 from core.command_router import extract_action, execute_action
 from modules import project_context
 from modules import project_detector
@@ -56,7 +58,11 @@ def _is_trusted(conn) -> bool:
 async def only_this_page(request: Request, call_next):
     if not _is_trusted(request):
         return HTMLResponse("Acceso no permitido", status_code=403)
-    return await call_next(request)
+    response = await call_next(request)
+    if request.url.path == "/" or request.url.path.startswith("/static/"):
+        # Tras actualizar Deimos, el navegador no debe usar el panel antiguo
+        response.headers["Cache-Control"] = "no-cache"
+    return response
 
 
 @app.on_event("startup")
@@ -480,12 +486,17 @@ async def websocket_endpoint(websocket: WebSocket):
             messages = [{"role": "system", "content": system_prompt}]
             for msg in history:
                 messages.append({"role": msg["role"], "content": msg["content"]})
+            hint = action_hint(user_message)
+            messages += hint
 
             full_response = []
             try:
-                for chunk in brain.chat_stream(messages):
+                # En otro hilo: el panel sigue respondiendo mientras la IA escribe
+                async for chunk in iterate_in_threadpool(brain.chat_stream(messages, only_action=bool(hint))):
                     full_response.append(chunk)
                     await websocket.send_json({"type": "token", "content": chunk})
+            except WebSocketDisconnect:
+                raise
             except Exception as e:
                 await websocket.send_json({"type": "error", "content": str(e)})
                 continue
@@ -498,6 +509,9 @@ async def websocket_endpoint(websocket: WebSocket):
                 result = execute_action(action_name, params)
                 await websocket.send_json({"type": "action", "action": action_name, "content": result})
                 save_message("assistant", response_text)
+            elif hint:
+                await websocket.send_json({"type": "action", "action": "ninguna", "content": NOT_DONE})
+                save_message("assistant", NOT_DONE)
             else:
                 save_message("assistant", response_text)
 

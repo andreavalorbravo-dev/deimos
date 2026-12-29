@@ -115,10 +115,13 @@ function connectWebSocket() {
 
         if (data.type === 'token') {
             ensureBotBubble();
-            currentBotBubble.innerHTML += escapeHtml(data.content);
+            botRawText += data.content;
+            // Las acciones llegan como JSON: no se enseña el código interno
+            currentBotBubble.querySelector('.bubble').textContent =
+                /^\s*[{`]/.test(botRawText) ? 'Un momento…' : botRawText;
             scrollToBottom();
         } else if (data.type === 'action') {
-            finishBotBubble();
+            finishBotBubble(true);
             addActionPanel(data.action, data.content);
             speakWithTTS(`Acción ejecutada: ${data.action}`);
             scrollToBottom();
@@ -139,8 +142,11 @@ function escapeHtml(text) {
     return div.innerHTML;
 }
 
+let botRawText = '';
+
 function ensureBotBubble() {
     if (!currentBotBubble) {
+        botRawText = '';
         currentBotBubble = document.createElement('div');
         currentBotBubble.className = 'message bot';
         currentBotBubble.innerHTML = '<img src="/static/deimos_logo.png" alt="Deimos" class="bot-avatar">';
@@ -152,13 +158,20 @@ function ensureBotBubble() {
     }
 }
 
-function finishBotBubble() {
+function finishBotBubble(isAction = false) {
     if (currentBotBubble) {
         const bubble = currentBotBubble.querySelector('.bubble');
-        const plainText = bubble.textContent;
-        bubble.innerHTML = renderMarkdown(plainText);
-        speakWithTTS(plainText);
+        const plainText = isAction
+            ? botRawText.replace(/`{3}(json)?/g, '').replace(/\{[\s\S]*\}/, '').trim()
+            : botRawText;
+        if (plainText) {
+            bubble.innerHTML = renderMarkdown(plainText);
+            speakWithTTS(plainText);
+        } else {
+            currentBotBubble.remove();
+        }
         currentBotBubble = null;
+        botRawText = '';
         botThinking = false;
         isBusy = false;
         sendBtn.disabled = false;
@@ -178,7 +191,7 @@ function addBotMessage(text) {
 function addActionPanel(action, content) {
     const panel = document.createElement('div');
     panel.className = 'action-panel';
-    panel.innerHTML = `<strong>⚙️ Acción ejecutada: ${escapeHtml(action)}</strong><br><div>${renderMarkdown(content)}</div>`;
+    panel.innerHTML = `<strong>${action === 'ninguna' ? '⚠️ Sin hacer' : `⚙️ Acción ejecutada: ${escapeHtml(action)}`}</strong><br><div>${renderMarkdown(content)}</div>`;
     const botMsg = document.createElement('div');
     botMsg.className = 'message bot';
     botMsg.innerHTML = `<img src="/static/deimos_logo.png" alt="Deimos" class="bot-avatar">`;
@@ -682,7 +695,7 @@ async function loadSystem() {
     try {
         const res = await fetch('/api/system');
         const data = await res.json();
-        document.getElementById('system-info').textContent = data.info || 'Disponible';
+        document.getElementById('system-info').textContent = (data.info || 'Disponible').replace(/\*\*/g, '');
     } catch (e) {
         document.getElementById('system-info').textContent = 'No disponible';
     }

@@ -43,7 +43,7 @@ def get_ip() -> str:
 def calculate(expression: str) -> str:
     import re
     allowed = re.compile(r'^[\d\s\+\-\*\/\.\(\)\%]+$')
-    if not allowed.match(expression):
+    if "**" in expression or not allowed.match(expression):
         return "Expresión matemática no válida."
     try:
         result = eval(expression)

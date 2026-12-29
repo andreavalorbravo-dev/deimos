@@ -21,6 +21,8 @@ if ($Detener) {
     exit
 }
 if (-not (Test-Panel)) {
+    # Si quedó un Deimos colgado, se cierra antes de abrir otro
+    Get-DeimosProcess | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
     if (Get-NetTCPConnection -LocalPort 8000 -State Listen -ErrorAction SilentlyContinue) {
         Show-Aviso 'Otro programa usa el puerto 8000. Cámbialo en config.py y en web.ps1.'
         exit 1

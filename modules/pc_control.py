@@ -18,6 +18,8 @@ APP_ALIASES = {
     "unity": "unityhub",
     "unity hub": "unityhub",
     "notepad": "notepad.exe",
+    "calc": "calc.exe",
+    "calculadora": "calc.exe",
     "chrome": "chrome",
     "google chrome": "chrome",
     "firefox": "firefox",

@@ -6,6 +6,41 @@ from config import OLLAMA_MODEL, OLLAMA_HOST
 
 _client = None
 
+# Datos obligatorios de cada acción que se puede pedir hablando
+_ACTIONS = {
+    "reminder": ["message", "time"],
+    "list_reminders": [],
+    "calculate": ["expression"],
+    "open_app": ["app"],
+    "close_app": ["app"],
+    "open_url": ["url"],
+    "web_search": ["query"],
+    "search_files": ["pattern"],
+    "open_folder": ["path"],
+    "open_file": ["path"],
+    "minimize_all": [],
+    "snap_window": ["title", "position"],
+    "screenshot": [],
+}
+ACTION_SCHEMA = {
+    "anyOf": [
+        {
+            "type": "object",
+            "properties": {
+                "action": {"type": "string", "const": name},
+                "params": {
+                    "type": "object",
+                    "properties": {p: {"type": "string"} for p in params},
+                    "required": params,
+                    "additionalProperties": False,
+                },
+            },
+            "required": ["action", "params"],
+        }
+        for name, params in _ACTIONS.items()
+    ]
+}
+
 
 def get_client() -> ollama.Client:
     global _client
@@ -23,12 +58,15 @@ def chat(messages: list[dict], model: str | None = None) -> str:
     return response["message"]["content"]
 
 
-def chat_stream(messages: list[dict], model: str | None = None) -> Generator[str, None, None]:
+def chat_stream(messages: list[dict], model: str | None = None, only_action: bool = False) -> Generator[str, None, None]:
     client = get_client()
     stream = client.chat(
         model=model or OLLAMA_MODEL,
         messages=messages,
         stream=True,
+        # Las acciones se piden en JSON y sin variaciones, para que se cumplan siempre
+        format=ACTION_SCHEMA if only_action else None,
+        options={"num_predict": 256, "temperature": 0} if only_action else {"num_predict": 1024},
     )
     for chunk in stream:
         yield chunk["message"]["content"]

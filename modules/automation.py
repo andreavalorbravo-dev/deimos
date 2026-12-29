@@ -6,9 +6,13 @@ def add_reminder_action(message: str, time: str | None = None) -> str:
     if not time:
         return "Necesito una fecha/hora para el recordatorio. Ejemplo: 2026-09-08 17:00"
     try:
-        remind_at = datetime.strptime(time, "%Y-%m-%d %H:%M")
+        # El modelo a veces añade segundos o una T entre la fecha y la hora
+        remind_at = datetime.strptime(time.strip().replace("T", " ")[:16], "%Y-%m-%d %H:%M")
     except ValueError:
         return "Formato de fecha inválido. Usa: YYYY-MM-DD HH:MM"
+
+    if remind_at < datetime.now():
+        return f"Esa fecha ya ha pasado ({remind_at.strftime('%d/%m/%Y %H:%M')}). Dime el día y la hora exactos."
 
     add_reminder(message, remind_at.isoformat())
     return f"Recordatorio creado: '{message}' para {remind_at.strftime('%d/%m/%Y a las %H:%M')}."
